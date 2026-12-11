@@ -6,32 +6,32 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap');
 
 :root {
-    /* Warm Neutral Ramp (Light) */
-    --bg-body: #f7f4ee;
-    --card-bg: #fdfbf7;
-    --surface-raised: #efe9df;
-    --text-main: #1f1b16;
-    --text-secondary: #5e554a;
-    --text-muted: #7b7266;
-    --text-light: #7b7266;
-    --border-color: rgba(31, 27, 22, 0.1);
-    --border-light: rgba(31, 27, 22, 0.06);
+    /* Crisp Gallery Alabaster & Deep Charcoal Ramp (Light) */
+    --bg-body: #f6f7f9;
+    --card-bg: #ffffff;
+    --surface-raised: #eff1f5;
+    --text-main: #111318;
+    --text-secondary: #4b5262;
+    --text-muted: #6c7383;
+    --text-light: #6c7383;
+    --border-color: #e4e7ec;
+    --border-light: #eef0f4;
 
-    /* Single Ember Accent (5.2:1 contrast on white) */
-    --primary: #c2410c;
-    --primary-hover: #9a3412;
-    --primary-light: rgba(194, 65, 12, 0.08);
+    /* Refined FireSale Vermilion Accent */
+    --primary: #e04416;
+    --primary-hover: #c8370e;
+    --primary-light: rgba(224, 68, 22, 0.08);
     --primary-glow: transparent;
-    --secondary: #1f1b16;
-    --secondary-hover: #332d25;
-    --accent: #c2410c;
-    --accent-light: rgba(194, 65, 12, 0.08);
+    --secondary: #14171f;
+    --secondary-hover: #222733;
+    --accent: #e04416;
+    --accent-light: rgba(224, 68, 22, 0.08);
 
     /* Toned Semantic Colors */
-    --success: #16a34a;
-    --success-light: rgba(22, 163, 74, 0.08);
+    --success: #15803d;
+    --success-light: rgba(21, 128, 61, 0.09);
     --danger: #dc2626;
-    --danger-light: rgba(220, 38, 38, 0.08);
+    --danger-light: rgba(220, 38, 38, 0.09);
 
     /* Nested Radius Scale */
     --radius-xs: 6px;
@@ -41,12 +41,12 @@
     --radius-xl: 16px;
     --radius-full: 9999px;
 
-    /* Quiet Neutral Depth (No colored shadows) */
-    --shadow-sm: 0 1px 2px rgba(31, 27, 22, 0.05);
-    --shadow-md: 0 4px 12px rgba(31, 27, 22, 0.06);
-    --shadow-lg: 0 8px 24px rgba(31, 27, 22, 0.07);
-    --shadow-xl: 0 12px 32px rgba(31, 27, 22, 0.08);
-    --shadow-hover: 0 8px 24px rgba(31, 27, 22, 0.07);
+    /* Quiet Crisp Depth */
+    --shadow-sm: 0 1px 2px rgba(17, 19, 24, 0.04);
+    --shadow-md: 0 4px 12px rgba(17, 19, 24, 0.06);
+    --shadow-lg: 0 10px 24px rgba(17, 19, 24, 0.08);
+    --shadow-xl: 0 16px 32px rgba(17, 19, 24, 0.1);
+    --shadow-hover: 0 10px 26px rgba(17, 19, 24, 0.08);
 
     /* Single Easing Curve & Named Transitions */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -1576,7 +1576,7 @@ html, body {
 
 /* 1. Quiet Header & Flat Brand Mark */
 .site-navbar {
-    background: rgba(253, 251, 247, 0.94);
+    background: rgba(255, 255, 255, 0.94);
     border-bottom: 1px solid var(--border-color);
     min-height: 64px;
     padding: 12px 0;
@@ -1831,55 +1831,55 @@ html, body {
     color: var(--text-main);
 }
 
-/* 3. Quiet Live Bid Ticker */
+/* 3. Sleek Charcoal Live Bid Ticker */
 .fs-live-ticker {
-    background: var(--surface-raised);
-    color: var(--text-secondary);
-    border-bottom: 1px solid var(--border-color);
+    background: #14171f;
+    color: #cbd2de;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     padding: 8px 0;
     font-size: 13px;
 }
 
 .fs-ticker-item {
-    color: var(--text-secondary);
+    color: #cbd2de;
     gap: 8px;
 }
 
 .fs-ticker-item:hover {
-    color: var(--text-main);
+    color: #ffffff;
 }
 
 .fs-ticker-dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--primary);
+    background: #f25526;
     flex-shrink: 0;
 }
 
 .fs-ticker-title {
-    color: var(--text-main);
+    color: #f3f5f8;
     font-weight: 500;
 }
 
 .fs-ticker-amount {
-    color: var(--primary);
+    color: #fb923c;
     font-weight: 500;
 }
 
 .fs-ticker-user {
-    color: var(--text-muted);
+    color: #8b94a6;
 }
 
-/* 4. Hero Section: Warm Editorial Saleroom (No purple gradient, no blur blob) */
+/* 4. Hero Section: Crisp Obsidian Saleroom Banner on Pure White Gallery Canvas */
 .hero-section {
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
+    background: #14171f;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: var(--radius-xl);
     padding: 40px 36px;
-    color: var(--text-main);
+    color: #f3f5f8;
     margin-bottom: 24px;
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-md);
 }
 
 .hero-section::before {
@@ -1899,7 +1899,7 @@ html, body {
     gap: 8px;
     font-family: var(--font-mono);
     font-size: 12px;
-    color: var(--text-muted);
+    color: #9aa3b4;
     margin-bottom: 12px;
 }
 
@@ -1907,7 +1907,7 @@ html, body {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--primary);
+    background: #f25526;
 }
 
 .hero-title {
@@ -1915,14 +1915,14 @@ html, body {
     font-weight: 500;
     line-height: 1.08;
     letter-spacing: -0.025em;
-    color: var(--text-main);
+    color: #ffffff;
     margin: 0 0 12px;
 }
 
 .hero-subtitle {
     font-size: 16px;
     line-height: 1.55;
-    color: var(--text-secondary);
+    color: #a6afbf;
     max-width: 540px;
     margin: 0 0 24px;
 }
@@ -1931,6 +1931,18 @@ html, body {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
+}
+
+.hero-section .btn-secondary-quiet {
+    background-color: #1e232e;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f3f5f8;
+}
+
+.hero-section .btn-secondary-quiet:hover {
+    background-color: #282e3c;
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
 }
 
 .hero-stats {
@@ -1943,8 +1955,8 @@ html, body {
 }
 
 .stat-item {
-    background: var(--bg-body);
-    border: 1px solid var(--border-color);
+    background: #1c202b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: var(--radius-lg);
     padding: 16px;
     gap: 6px;
@@ -1952,7 +1964,7 @@ html, body {
 
 .stat-label {
     font-size: 12px;
-    color: var(--text-muted);
+    color: #8f98a8;
     text-transform: none;
     letter-spacing: 0.01em;
     font-weight: 400;
@@ -1961,7 +1973,7 @@ html, body {
 .stat-number {
     font-size: 24px;
     font-weight: 500;
-    color: var(--text-main);
+    color: #ffffff;
     line-height: 1.1;
 }
 
@@ -2244,9 +2256,21 @@ html, body {
     margin-bottom: 2px;
 }
 
+.listing-pricing-box .btn-primary {
+    background-color: #14171f;
+    border-color: #14171f;
+    color: #ffffff;
+}
+
+.listing-pricing-box .btn-primary:hover {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+
 .price-value {
     font-size: 22px;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--primary);
     line-height: 1.1;
 }
@@ -2337,20 +2361,32 @@ html, body {
     box-shadow: none;
 }
 
-/* 8. Warm Dark Mode (Matched to Warm Dark Tokens) */
+/* 8. Obsidian Graphite Dark Mode */
 [data-theme="dark"] {
-    --bg-body: #161513;
-    --card-bg: #1c1a18;
-    --surface-raised: #262421;
-    --text-main: #efe9de;
-    --text-secondary: #aaa398;
-    --text-muted: #8a847a;
-    --border-color: rgba(239, 233, 222, 0.09);
-    --border-light: rgba(239, 233, 222, 0.05);
-    --primary: #ea580c;
-    --primary-hover: #c2410c;
+    --bg-body: #0f1115;
+    --card-bg: #161920;
+    --surface-raised: #1f242e;
+    --text-main: #f3f4f6;
+    --text-secondary: #9ca3af;
+    --text-muted: #7c8496;
+    --border-color: rgba(255, 255, 255, 0.08);
+    --border-light: rgba(255, 255, 255, 0.05);
+    --primary: #f25526;
+    --primary-hover: #e04416;
     --success: #4cc38a;
     --danger: #e5484d;
+}
+
+[data-theme="dark"] .listing-pricing-box .btn-primary {
+    background-color: #f3f4f6;
+    border-color: #f3f4f6;
+    color: #111318;
+}
+
+[data-theme="dark"] .listing-pricing-box .btn-primary:hover {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
 }
 
 [data-theme="dark"] body {
@@ -2361,7 +2397,7 @@ html, body {
 [data-theme="dark"] .site-navbar,
 [data-theme="dark"] .site-footer,
 [data-theme="dark"] .mobile-bottom-nav {
-    background: rgba(22, 21, 19, 0.96) !important;
+    background: rgba(15, 17, 21, 0.96) !important;
     border-color: var(--border-color) !important;
 }
 
