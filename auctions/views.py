@@ -1,6 +1,7 @@
+import logging
 from decimal import Decimal
 from django.contrib.auth import authenticate, login, logout
-from django.db import IntegrityError, models, transaction
+from django.db import DatabaseError, DataError, IntegrityError, connection, models, transaction
 from django.db.models import Q, Prefetch, Count, Sum
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
@@ -13,7 +14,43 @@ from .models import User, Listing, Comment, Watchlist, Bid, Notification, Follow
 from .forms import CreateListingForm, UserProfileForm, ReportForm, WalletDepositForm, WalletWithdrawForm, CheckoutOrderForm, DeliveryUpdateForm
 
 
+logger = logging.getLogger(__name__)
 _last_expiration_check = None
+
+
+def _sync_postgres_sequence(table_name, pk_col="id"):
+    """PostgreSQL primary key sequence geridə qaldıqda (məs. data importundan sonra) sinxronlaşdırır."""
+    if connection.vendor != "postgresql":
+        return
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"SELECT setval(pg_get_serial_sequence(%s, %s), COALESCE((SELECT MAX({pk_col}) FROM {table_name}), 1), true);",
+                [table_name, pk_col],
+            )
+    except Exception as exc:
+        logger.warning("Could not sync sequence for %s: %s", table_name, exc)
+
+
+def _create_user_safely(**kwargs):
+    """İstifadəçini təhlükəsiz yaradır; PostgreSQL sequence uyğunsuzluğu olduqda avtomatik düzəldib təkrar cəhd edir."""
+    if kwargs.get("phone"):
+        kwargs["phone"] = str(kwargs["phone"]).strip()[:20]
+    if kwargs.get("username"):
+        kwargs["username"] = str(kwargs["username"]).strip()[:150]
+    if kwargs.get("email"):
+        kwargs["email"] = str(kwargs["email"]).strip().lower()[:254]
+
+    try:
+        with transaction.atomic():
+            return User.objects.create_user(**kwargs)
+    except IntegrityError as exc:
+        err_text = str(exc).lower()
+        if connection.vendor == "postgresql" and ("pkey" in err_text or "auctions_user_id" in err_text):
+            _sync_postgres_sequence(User._meta.db_table, "id")
+            with transaction.atomic():
+                return User.objects.create_user(**kwargs)
+        raise
 
 
 def close_expired_auctions():
@@ -165,59 +202,84 @@ def register(request):
 
     if request.method == "POST":
         username = request.POST.get("username", "").strip()
-        email = request.POST.get("email", "").strip()
+        email = request.POST.get("email", "").strip().lower()
         phone = request.POST.get("phone", "").strip()
-        role = request.POST.get("role", "BUYER").upper()
+        role = request.POST.get("role", "BUYER").strip().upper()
         password = request.POST.get("password", "")
         confirmation = request.POST.get("confirmation", "")
         terms_confirmed = request.POST.get("terms_confirmed")
 
+        def _render_error(msg):
+            return render(request, "auctions/register.html", {
+                "message": msg,
+                "form_username": username,
+                "form_email": email,
+                "form_phone": phone,
+                "form_role": role if role in ['BUYER', 'SELLER'] else 'BUYER',
+            })
+
         # İstifadəçi Müqaviləsi və Hərrac Qaydalarının Təsdiqlənməsi
         if not terms_confirmed:
-            return render(request, "auctions/register.html", {
-                "message": "Hesab yaratmaq üçün İstifadəçi Razılaşması, Açıq Hərrac Qaydaları və Maliyyə Öhdəlikləri şərtlərini təsdiq etməlisiniz."
-            })
+            return _render_error(
+                "Hesab yaratmaq üçün İstifadəçi Razılaşması, Açıq Hərrac Qaydaları və Maliyyə Öhdəlikləri şərtlərini təsdiq etməlisiniz."
+            )
+
+        if not username:
+            return _render_error("İstifadəçi adı boş ola bilməz.")
+
+        if len(username) > 150:
+            return _render_error("İstifadəçi adı 150 simvoldan uzun ola bilməz.")
+
+        if not email or "@" not in email:
+            return _render_error("Düzgün e-poçt ünvanı daxil edin.")
+
+        if len(password) < 6:
+            return _render_error("Şifrə minimum 6 simvoldan ibarət olmalıdır.")
 
         if password != confirmation:
-            return render(request, "auctions/register.html", {
-                "message": "Daxil edilən şifrələr bir-biri ilə uyğun gəlmir."
-            })
+            return _render_error("Daxil edilən şifrələr bir-biri ilə uyğun gəlmir.")
+
+        if phone and len(phone) > 20:
+            phone = phone[:20]
 
         if User.objects.filter(username__iexact=username).exists():
-            return render(request, "auctions/register.html", {
-                "message": "Bu istifadəçi adı artıq götürülüb."
-            })
+            return _render_error("Bu istifadəçi adı artıq götürülüb.")
 
         if User.objects.filter(email__iexact=email).exists():
-            return render(request, "auctions/register.html", {
-                "message": "Bu e-poçt ünvanı ilə artıq qeydiyyat mövcuddur (BR-1)."
-            })
+            return _render_error("Bu e-poçt ünvanı ilə artıq qeydiyyat mövcuddur (BR-1).")
 
         if role not in ['BUYER', 'SELLER']:
             role = 'BUYER'
 
         try:
-            user = User.objects.create_user(
-                username=username, 
-                email=email, 
+            user = _create_user_safely(
+                username=username,
+                email=email,
                 password=password,
                 role=role,
-                phone=phone,
+                phone=phone or None,
                 deposit_balance=Decimal('500.00'),  # İlkin təsdiq balansı
                 reputation_score=Decimal('100.00'),
                 terms_accepted=True,
-                terms_accepted_at=timezone.now()
+                terms_accepted_at=timezone.now(),
             )
-            user.save()
-        except IntegrityError:
-            return render(request, "auctions/register.html", {
-                "message": "Qeydiyyat zamanı xəta baş verdi. Zəhmət olmasa yenidən yoxlayın."
-            })
+        except IntegrityError as exc:
+            logger.warning("Register IntegrityError for %s / %s: %s", username, email, exc)
+            return _render_error("Bu istifadəçi adı və ya e-poçt ünvanı artıq qeydiyyatdan keçib.")
+        except (DataError, ValueError) as exc:
+            logger.warning("Register DataError/ValueError for %s: %s", username, exc)
+            return _render_error("Daxil edilən məlumatların formatı düzgün deyil. Zəhmət olmasa yoxlayın.")
+        except (DatabaseError, Exception) as exc:
+            logger.exception("Unexpected error during register for %s: %s", username, exc)
+            return _render_error("Qeydiyyat zamanı müvəqqəti sistem xətası baş verdi. Zəhmət olmasa bir az sonra yenidən cəhd edin.")
 
-        from .emails import send_welcome_email
-        send_welcome_email(user, request=request, auth_method="register", async_send=True)
+        try:
+            from .emails import send_welcome_email
+            send_welcome_email(user, request=request, auth_method="register", async_send=True)
+        except Exception as exc:
+            logger.warning("Welcome email skipped for %s: %s", user.username, exc)
 
-        login(request, user)
+        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
         messages.success(request, f"Qeydiyyatınız uğurla tamamlandı! Rolunuz: {user.get_role_display()}")
         return HttpResponseRedirect(reverse("index"))
     else:
@@ -335,22 +397,31 @@ def google_oauth_callback(request):
         username = f"{base_username[:20]}_{counter}"
         counter += 1
 
-    user = User.objects.create_user(
-        username=username,
-        email=email,
-        password=secrets.token_urlsafe(24),
-        first_name=(info.get("given_name") or "")[:30],
-        last_name=(info.get("family_name") or "")[:30],
-        role="BUYER",
-        deposit_balance=Decimal("500.00"),
-        reputation_score=Decimal("100.00"),
-        terms_accepted=True,
-        terms_accepted_at=timezone.now(),
-    )
-    from .emails import send_welcome_email
-    send_welcome_email(user, request=request, auth_method="google", async_send=True)
+    try:
+        user = _create_user_safely(
+            username=username,
+            email=email,
+            password=secrets.token_urlsafe(24),
+            first_name=(info.get("given_name") or "")[:30],
+            last_name=(info.get("family_name") or "")[:30],
+            role="BUYER",
+            deposit_balance=Decimal("500.00"),
+            reputation_score=Decimal("100.00"),
+            terms_accepted=True,
+            terms_accepted_at=timezone.now(),
+        )
+    except Exception as exc:
+        logger.exception("Google OAuth user creation failed for %s: %s", email, exc)
+        messages.error(request, "Google ilə hesab yaradılarkən xəta baş verdi. Zəhmət olmasa yenidən cəhd edin.")
+        return redirect("login")
 
-    login(request, user)
+    try:
+        from .emails import send_welcome_email
+        send_welcome_email(user, request=request, auth_method="google", async_send=True)
+    except Exception as exc:
+        logger.warning("Google welcome email skipped for %s: %s", user.username, exc)
+
+    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
     messages.success(request, f"Google hesabınızla FireSale-də yeni hesab yaradıldı və daxil oldunuz! ({user.username})")
     return redirect("index")
 
@@ -416,19 +487,25 @@ def social_auth_view(request, provider):
         last_name = parts[1] if len(parts) > 1 else ""
 
     random_pw = secrets.token_urlsafe(16)
-    user = User.objects.create_user(
-        username=username,
-        email=email,
-        password=random_pw,
-        first_name=first_name,
-        last_name=last_name,
-        role=role,
-        deposit_balance=Decimal('500.00'),
-        reputation_score=Decimal('100.00'),
-        terms_accepted=True,
-        terms_accepted_at=timezone.now(),
-    )
-    login(request, user)
+    try:
+        user = _create_user_safely(
+            username=username,
+            email=email,
+            password=random_pw,
+            first_name=first_name[:30],
+            last_name=last_name[:30],
+            role=role,
+            deposit_balance=Decimal('500.00'),
+            reputation_score=Decimal('100.00'),
+            terms_accepted=True,
+            terms_accepted_at=timezone.now(),
+        )
+    except Exception as exc:
+        logger.exception("Social auth user creation failed for %s: %s", email, exc)
+        messages.error(request, f"{provider_label} ilə hesab yaradılarkən xəta baş verdi. Yenidən cəhd edin.")
+        return redirect("login")
+
+    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
     messages.success(
         request,
         f"{provider_label} hesabınızla FireSale-də yeni hesab yaradıldı və daxil oldunuz! (İstifadəçi adı: {user.username})"

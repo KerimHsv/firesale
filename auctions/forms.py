@@ -51,7 +51,7 @@ class CreateListingForm(forms.ModelForm):
                 'required': True
             }),
             'buy_now_price': forms.NumberInput(attrs={
-                'placeholder': 'İstəyə görə (məs: 1500.00)',
+                'placeholder': 'İstəyə görə (məs: 2350.00)',
                 'class': 'form-control',
                 'step': '1.00',
                 'min': '1.00'

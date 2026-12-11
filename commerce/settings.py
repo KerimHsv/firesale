@@ -184,10 +184,20 @@ STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 if HAS_WHITENOISE:
     STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+    STORAGES = {
+        'default': {
+            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+        },
+    }
 
 # Production / Custom Domain CSRF & Proxy support (Render + GitHub Student Domain)
 CSRF_TRUSTED_ORIGINS = [
     'https://*.onrender.com',
+    'https://firesale.az',
+    'https://www.firesale.az',
 ]
 _render_host = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
 if _render_host:
