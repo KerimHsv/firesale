@@ -106,6 +106,13 @@ firesale/
 
 ---
 
+## 👥 Authors
+
+- **Kerim Hasanov** ([@KerimHsv](https://github.com/KerimHsv))
+- **Ali Aliyev** ([@Ali772-dev](https://github.com/Ali772-dev))
+
+---
+
 ## 📄 License
 
 This project is licensed under the MIT License.
