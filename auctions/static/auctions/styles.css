@@ -993,12 +993,23 @@ main.main-content {
 }
 
 .form-control, .form-select {
-    border-radius: var(--radius-md);
-    border: 1.5px solid var(--border-color);
-    padding: 0.65rem 0.95rem;
-    font-size: 0.95rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    padding: 8px 12px;
+    font-size: 14px;
+    line-height: 1.4;
     color: var(--text-main);
+    background-color: var(--card-bg);
     transition: var(--transition-fast);
+}
+
+.form-select {
+    padding-right: 34px;
+}
+
+textarea.form-control {
+    height: auto;
+    padding: 10px 12px;
 }
 
 .form-control:focus, .form-select:focus {
@@ -1977,7 +1988,7 @@ html, body {
     line-height: 1.1;
 }
 
-/* 5. Filter Bar & Promo Cards */
+/* 5. Filter Bar & Promo Cards (100% Symmetrical Grid & Zero Clipped Text) */
 .fs-filter-bar {
     background: var(--card-bg);
     border: 1px solid var(--border-color);
@@ -1986,19 +1997,81 @@ html, body {
     box-shadow: var(--shadow-sm);
 }
 
+.fs-filter-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.fs-filter-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
 .fs-field-label {
     display: block;
     font-size: 12px;
+    line-height: 16px;
     font-weight: 500;
     color: var(--text-secondary);
-    margin-bottom: 6px;
+    margin: 0 0 6px;
+    white-space: nowrap;
+}
+
+.fs-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fs-filter-bar .form-control,
+.fs-filter-bar .form-select,
+.fs-filter-bar .input-group .form-control,
+.fs-filter-bar .input-group .input-group-text,
+.fs-filter-bar .btn {
+    height: 40px;
+    min-height: 40px;
+    font-size: 14px;
+    line-height: 1.25;
+}
+
+.fs-filter-bar .form-control {
+    padding: 0 12px;
+    background-color: var(--bg-body);
+}
+
+.fs-filter-bar .form-select {
+    padding: 0 34px 0 12px;
+    background-color: var(--bg-body);
+}
+
+.fs-filter-bar .input-group {
+    height: 40px;
+    flex-wrap: nowrap;
+}
+
+.fs-filter-bar .input-group .input-group-text {
+    padding: 0 10px;
+    background-color: var(--surface-raised);
+    color: var(--text-muted);
+    border-color: var(--border-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fs-filter-bar .btn-primary {
+    padding: 0 20px;
+    white-space: nowrap;
 }
 
 .form-control,
 .form-select,
 .input-group-text {
     border-radius: var(--radius-sm);
-    border-color: var(--border-color);
+    border: 1px solid var(--border-color);
     background-color: var(--bg-body);
     color: var(--text-main);
     font-size: 14px;
@@ -2006,8 +2079,92 @@ html, body {
 
 .form-control-sm,
 .form-select-sm {
+    height: 40px;
+    padding: 0 12px;
+    font-size: 14px;
+    line-height: 1.25;
+}
+
+.form-select-sm {
+    padding-right: 34px;
+}
+
+/* Segmented Filter Tabs (Used in Auto Galleries, Archive, etc.) */
+.fs-filter-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+.fs-filter-tab {
     height: 36px;
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
     font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    transition: var(--transition-fast);
+}
+
+.fs-filter-tab:hover {
+    background: var(--surface-raised);
+    color: var(--text-main);
+    border-color: #cfd5df;
+}
+
+.fs-filter-tab.active {
+    background: #14171f;
+    border-color: #14171f;
+    color: #ffffff;
+}
+
+[data-theme="dark"] .fs-filter-tab.active {
+    background: #f3f4f6;
+    border-color: #f3f4f6;
+    color: #111318;
+}
+
+.fs-vehicle-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.fs-spec-chip {
+    background: var(--surface-raised);
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+@media (max-width: 991.98px) {
+    .fs-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fs-filter-actions {
+        grid-column: 1 / -1;
+    }
+    .fs-filter-actions .btn-primary {
+        flex: 1;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .fs-filter-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .form-control:focus,

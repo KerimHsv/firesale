@@ -47,17 +47,17 @@
     </div>
 </section>
 
-<!-- Filter Bar -->
+<!-- Filter Bar (Symmetrical Grid) -->
 <section class="fs-filter-bar mb-4" aria-label="Hərrac süzgəci">
-    <form method="get" action="{% url 'index' %}" class="row g-3 align-items-end">
-        <div class="col-lg-3 col-md-6">
+    <form method="get" action="{% url 'index' %}" class="fs-filter-grid">
+        <div class="fs-filter-field">
             <label class="fs-field-label" for="filterQuery">Axtarış</label>
-            <input id="filterQuery" type="text" name="q" class="form-control form-control-sm" placeholder="Məhsul axtar" value="{{ query }}">
+            <input id="filterQuery" type="text" name="q" class="form-control" placeholder="Məhsul axtar" value="{{ query }}">
         </div>
 
-        <div class="col-lg-2 col-md-6">
+        <div class="fs-filter-field">
             <label class="fs-field-label" for="filterCategory">Kateqoriya</label>
-            <select id="filterCategory" name="category" class="form-select form-select-sm">
+            <select id="filterCategory" name="category" class="form-select">
                 <option value="">Bütün kateqoriyalar</option>
                 {% for code, name in categories %}
                     <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ name }}</option>
@@ -65,18 +65,18 @@
             </select>
         </div>
 
-        <div class="col-lg-3 col-md-6">
+        <div class="fs-filter-field">
             <label class="fs-field-label" for="filterMinPrice">Qiymət aralığı (AZN)</label>
-            <div class="input-group input-group-sm">
+            <div class="input-group">
                 <input id="filterMinPrice" type="number" step="1" min="0" name="min_price" class="form-control fs-mono" placeholder="Min" value="{{ min_price }}">
                 <span class="input-group-text">–</span>
                 <input type="number" step="1" min="0" name="max_price" class="form-control fs-mono" placeholder="Max" value="{{ max_price }}" aria-label="Maksimum qiymət">
             </div>
         </div>
 
-        <div class="col-lg-2 col-md-6">
+        <div class="fs-filter-field">
             <label class="fs-field-label" for="filterSort">Sıralama</label>
-            <select id="filterSort" name="sort" class="form-select form-select-sm">
+            <select id="filterSort" name="sort" class="form-select">
                 <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Ən yeni</option>
                 <option value="ending_soon" {% if sort == 'ending_soon' %}selected{% endif %}>Bitmək üzrə</option>
                 <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Əvvəlcə ucuz</option>
@@ -84,10 +84,10 @@
             </select>
         </div>
 
-        <div class="col-lg-2 col-md-12 d-flex gap-2">
-            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Tətbiq et</button>
+        <div class="fs-filter-actions">
+            <button type="submit" class="btn btn-primary">Tətbiq et</button>
             {% if query or selected_category or min_price or max_price or sort != 'newest' %}
-                <a href="{% url 'index' %}" class="btn btn-secondary-quiet btn-sm" title="Süzgəci sıfırla" aria-label="Süzgəci sıfırla">
+                <a href="{% url 'index' %}" class="btn btn-secondary-quiet" title="Süzgəci sıfırla" aria-label="Süzgəci sıfırla">
                     <i class="bi bi-x"></i>
                 </a>
             {% endif %}
@@ -95,9 +95,9 @@
     </form>
 </section>
 
-<!-- Featured Channels Row -->
+<!-- Featured Channels Row (Symmetrical 50/50) -->
 <div class="row g-3 mb-4">
-    <div class="col-lg-7">
+    <div class="col-lg-6">
         <div class="fs-promo-card">
             <div>
                 <div class="fs-promo-kicker">Avto qalereyalar</div>
@@ -107,7 +107,7 @@
             <a href="{% url 'auto_galleries' %}" class="btn btn-secondary-quiet btn-sm text-nowrap">Bölməyə keç</a>
         </div>
     </div>
-    <div class="col-lg-5">
+    <div class="col-lg-6">
         <div class="fs-promo-card fs-promo-card-muted">
             <div>
                 <div class="fs-promo-kicker">Tərəfdaşlıq</div>

@@ -21,7 +21,7 @@
                     {% if profile_user.avatar %}
                         <img src="{{ profile_user.avatar.url }}" alt="{{ profile_user.username }}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
                     {% else %}
-                        <div style="width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(135deg, #ff3b1f, #ff8c00); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 2.5rem; font-weight: 800;">
+                        <div style="width: 100%; height: 100%; border-radius: 50%; background: #e04416; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 2.5rem; font-weight: 800;">
                             {{ profile_user.username|make_list|first|upper }}
                         </div>
                     {% endif %}
@@ -443,7 +443,7 @@
                             <div class="col-md-6">
                                 <div class="p-3 border rounded-3 bg-light d-flex align-items-center justify-content-between gap-2">
                                     <div class="d-flex align-items-center gap-2 overflow-hidden">
-                                        <div class="flex-shrink-0" style="width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #4f46e5, #818cf8); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold;">
+                                        <div class="flex-shrink-0" style="width: 42px; height: 42px; border-radius: 50%; background: #14171f; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold;">
                                             {{ u.username|make_list|first|upper }}
                                         </div>
                                         <div class="overflow-hidden">
@@ -486,7 +486,7 @@
                             <div class="col-md-6">
                                 <div class="p-3 border rounded-3 bg-light d-flex align-items-center justify-content-between gap-2">
                                     <div class="d-flex align-items-center gap-2 overflow-hidden">
-                                        <div class="flex-shrink-0" style="width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold;">
+                                        <div class="flex-shrink-0" style="width: 42px; height: 42px; border-radius: 50%; background: #15803d; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold;">
                                             {{ u.username|make_list|first|upper }}
                                         </div>
                                         <div class="overflow-hidden">
