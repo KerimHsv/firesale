@@ -1,264 +1,225 @@
 {% extends "auctions/layout.html" %}
 
-{% block title %}Canlı Hərraclar | Onlayn Hərrac və Açıq-Artırma Sistemi{% endblock %}
+{% block title %}Canlı hərraclar | FireSale{% endblock %}
 
 {% block body %}
 
-<!-- Hero Banner -->
-<section class="hero-section mb-4">
-    <div class="row align-items-center position-relative" style="z-index: 2;">
-        <div class="col-lg-9">
-            <div class="hero-badge">
-                <i class="bi bi-fire text-warning"></i> Canlı və Dəqiq Vaxtlı Açıq-Artırma
+<!-- Hero Section: Asymmetric editorial saleroom header -->
+<section class="hero-section">
+    <div class="hero-grid">
+        <div class="hero-copy">
+            <div class="hero-eyebrow">
+                <span class="fs-lot-dot"></span>
+                <span>Bakı hərrac zalı · AZN</span>
             </div>
-            <h1 class="hero-title">Onlayn Hərrac və Açıq-Artırma Sistemi</h1>
+            <h1 class="hero-title">Bakıda canlı onlayn hərraclar</h1>
             <p class="hero-subtitle">
-                Ənənəvi hərracların çatışmazlıqlarını aradan qaldıran, şəffaf, dəqiq bitmə vaxtına və avtomatlaşdırılmış qiymətləndirməyə malik mərkəzləşdirilmiş platforma.
+                Yoxlanılmış satıcılardan avtomobil, elektronika və saatlar. Dəqiq bitmə vaxtı, şəffaf rəqabət və escrow zəmanəti.
             </p>
+            <div class="hero-actions">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'create' %}" class="btn btn-primary">Yeni hərrac aç</a>
+                {% else %}
+                    <a href="{% url 'register' %}" class="btn btn-primary">Hərraca qoşul</a>
+                {% endif %}
+                <a href="{% url 'auto_galleries' %}" class="btn btn-secondary-quiet">Avto qalereyalar</a>
+            </div>
+        </div>
 
-            <!-- Stats Row -->
-            <div class="hero-stats">
-                <div class="stat-item">
-                    <span class="stat-number">{{ listings|length }}</span>
-                    <span class="stat-label">Aktiv Hərrac</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-number">6</span>
-                    <span class="stat-label">Kateqoriya</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-number">AZN (₼)</span>
-                    <span class="stat-label">Rəsmi Valyuta</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-number">UTC+04:00</span>
-                    <span class="stat-label">Bakı Vaxtı</span>
-                </div>
+        <div class="hero-stats" aria-label="Platforma göstəriciləri">
+            <div class="stat-item">
+                <span class="stat-label">Aktiv lot</span>
+                <span class="stat-number fs-mono">{{ listings|length }}</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Kateqoriya</span>
+                <span class="stat-number fs-mono">6</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Valyuta</span>
+                <span class="stat-number fs-mono">AZN</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Bakı vaxtı</span>
+                <span class="stat-number fs-mono">UTC+04</span>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Filter & Search Card (FT-5 Tələbi: Ad, Kateqoriya və Qiymət Aralığı ilə Süzgəc) -->
-<div class="card border-0 shadow-sm rounded-4 p-3 mb-3 bg-white">
-    <form method="get" action="{% url 'index' %}" class="row g-2 align-items-end">
-        <!-- Açar sözlə axtarış -->
+<!-- Filter Bar -->
+<section class="fs-filter-bar mb-4" aria-label="Hərrac süzgəci">
+    <form method="get" action="{% url 'index' %}" class="row g-3 align-items-end">
         <div class="col-lg-3 col-md-6">
-            <label class="form-label small fw-semibold text-secondary mb-1">
-                <i class="bi bi-search me-1 text-primary"></i> Açar Sözlə Axtarış
-            </label>
-            <input type="text" name="q" class="form-control form-control-sm" placeholder="Məhsul adı və ya təsvir..." value="{{ query }}">
+            <label class="fs-field-label" for="filterQuery">Axtarış</label>
+            <input id="filterQuery" type="text" name="q" class="form-control form-control-sm" placeholder="Məhsul axtar" value="{{ query }}">
         </div>
 
-        <!-- Kateqoriya -->
         <div class="col-lg-2 col-md-6">
-            <label class="form-label small fw-semibold text-secondary mb-1">
-                <i class="bi bi-tags-fill me-1 text-primary"></i> Kateqoriya
-            </label>
-            <select name="category" class="form-select form-select-sm">
-                <option value="">Bütün Kateqoriyalar</option>
+            <label class="fs-field-label" for="filterCategory">Kateqoriya</label>
+            <select id="filterCategory" name="category" class="form-select form-select-sm">
+                <option value="">Bütün kateqoriyalar</option>
                 {% for code, name in categories %}
                     <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ name }}</option>
                 {% endfor %}
             </select>
         </div>
 
-        <!-- Qiymət Aralığı (Min / Max AZN) -->
         <div class="col-lg-3 col-md-6">
-            <label class="form-label small fw-semibold text-secondary mb-1">
-                <i class="bi bi-cash-stack me-1 text-success"></i> Qiymət Aralığı (₼ AZN)
-            </label>
+            <label class="fs-field-label" for="filterMinPrice">Qiymət aralığı (AZN)</label>
             <div class="input-group input-group-sm">
-                <input type="number" step="0.50" min="0" name="min_price" class="form-control" placeholder="Min" value="{{ min_price }}">
-                <span class="input-group-text bg-light text-muted">-</span>
-                <input type="number" step="0.50" min="0" name="max_price" class="form-control" placeholder="Max" value="{{ max_price }}">
+                <input id="filterMinPrice" type="number" step="1" min="0" name="min_price" class="form-control fs-mono" placeholder="Min" value="{{ min_price }}">
+                <span class="input-group-text">–</span>
+                <input type="number" step="1" min="0" name="max_price" class="form-control fs-mono" placeholder="Max" value="{{ max_price }}" aria-label="Maksimum qiymət">
             </div>
         </div>
 
-        <!-- Sıralama -->
         <div class="col-lg-2 col-md-6">
-            <label class="form-label small fw-semibold text-secondary mb-1">
-                <i class="bi bi-sort-down me-1 text-primary"></i> Sıralama
-            </label>
-            <select name="sort" class="form-select form-select-sm">
-                <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Ən Yeni Əlavə Edilən</option>
-                <option value="ending_soon" {% if sort == 'ending_soon' %}selected{% endif %}>Vaxtı Bitmək Üzrə</option>
-                <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Əvvəlcə Ucuz</option>
-                <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Əvvəlcə Baha</option>
+            <label class="fs-field-label" for="filterSort">Sıralama</label>
+            <select id="filterSort" name="sort" class="form-select form-select-sm">
+                <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Ən yeni</option>
+                <option value="ending_soon" {% if sort == 'ending_soon' %}selected{% endif %}>Bitmək üzrə</option>
+                <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Əvvəlcə ucuz</option>
+                <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Əvvəlcə baha</option>
             </select>
         </div>
 
-        <!-- Düymələr -->
-        <div class="col-lg-2 col-md-12 d-flex gap-1">
-            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
-                <i class="bi bi-funnel-fill me-1"></i> Süzgəc
-            </button>
+        <div class="col-lg-2 col-md-12 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Tətbiq et</button>
             {% if query or selected_category or min_price or max_price or sort != 'newest' %}
-                <a href="{% url 'index' %}" class="btn btn-outline-secondary btn-sm" title="Süzgəci sıfırla">
-                    <i class="bi bi-x-circle"></i>
+                <a href="{% url 'index' %}" class="btn btn-secondary-quiet btn-sm" title="Süzgəci sıfırla" aria-label="Süzgəci sıfırla">
+                    <i class="bi bi-x"></i>
                 </a>
             {% endif %}
         </div>
     </form>
-</div>
+</section>
 
-<!-- Auto Galleries Quick Promo + Ad Placement Banner -->
+<!-- Featured Channels Row -->
 <div class="row g-3 mb-4">
-    <div class="col-lg-6">
-        <div class="h-100 rounded-4 p-3 px-4 text-white d-flex align-items-center justify-content-between gap-3 shadow-sm"
-             style="background: linear-gradient(135deg, #0f172a 0%, #7c2d12 100%);">
+    <div class="col-lg-7">
+        <div class="fs-promo-card">
             <div>
-                <span class="badge bg-warning text-dark rounded-pill mb-1" style="font-size: 0.68rem;">
-                    <i class="bi bi-car-front-fill me-1"></i> AVTO QALEREYALAR
-                </span>
-                <div class="fw-bold">Son 1 ədəd &amp; Limitli Avtomobil Hərracları</div>
-                <div class="small text-white-50">Rəsmi avtosalonların xüsusi maşınları 10% beh ilə!</div>
+                <div class="fs-promo-kicker">Avto qalereyalar</div>
+                <div class="fs-promo-title">Rəsmi avtosalonlardan limitli avtomobil hərracları</div>
+                <div class="fs-promo-sub">VIN yoxlanışlı avtomobillər 10% beh təminatı ilə</div>
             </div>
-            <a href="{% url 'auto_galleries' %}" class="btn btn-warning btn-sm text-dark fw-bold rounded-pill px-3 text-nowrap">
-                Bölməyə Keç &rarr;
-            </a>
+            <a href="{% url 'auto_galleries' %}" class="btn btn-secondary-quiet btn-sm text-nowrap">Bölməyə keç</a>
         </div>
     </div>
-    <div class="col-lg-6">
-        <div class="h-100 rounded-4 p-3 px-4 d-flex align-items-center justify-content-between gap-3 border border-2 border-dashed"
-             style="background: linear-gradient(90deg, #fff7ed 0%, #fef3c7 100%); border-color: #f97316 !important;">
+    <div class="col-lg-5">
+        <div class="fs-promo-card fs-promo-card-muted">
             <div>
-                <span class="badge bg-danger rounded-pill mb-1" style="font-size: 0.68rem;">
-                    <i class="bi bi-megaphone-fill me-1"></i> REKLAM YERİ
-                </span>
-                <div class="fw-bold text-dark">Burada da sizin reklamınız ola bilər!</div>
-                <div class="small text-muted">Brendinizi FireSale ana səhifəsində minlərlə alıcıya göstərin.</div>
+                <div class="fs-promo-kicker">Tərəfdaşlıq</div>
+                <div class="fs-promo-title">Brendinizi ana səhifədə yerləşdirin</div>
+                <div class="fs-promo-sub">Mağaza və avtosalonlar üçün sponsor bölməsi</div>
             </div>
-            <button type="button" class="btn btn-dark btn-sm rounded-pill px-3 fw-semibold text-nowrap" data-bs-toggle="modal" data-bs-target="#adContactModal">
-                Reklam Ver
+            <button type="button" class="btn btn-secondary-quiet btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#adContactModal">
+                Müraciət et
             </button>
         </div>
     </div>
 </div>
 
 <!-- Section Header -->
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="fs-section-header">
     <div>
-        <h2 class="h4 mb-1 fw-bold text-dark">
-            <i class="bi bi-lightning-charge-fill text-warning me-2"></i>Aktiv Hərraclar
-        </h2>
-        <p class="text-muted small mb-0">Hərrac vaxtı bitmədən qiymət təklifinizi irəli sürün</p>
+        <h2 class="fs-section-title">Aktiv hərraclar</h2>
+        <p class="fs-section-sub">Hərrac vaxtı bitmədən təklifinizi verin</p>
     </div>
-    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold">
-        <span>{{ listings|length }}</span> Məhsul Mövcuddur
-    </span>
+    <span class="fs-count-meta fs-mono">{{ listings|length }} lot</span>
 </div>
 
 <!-- Listings Grid -->
 <div class="row g-4" id="listingsGrid">
     {% for listing in listings %}
     <div class="col-lg-4 col-md-6 listing-item">
-        <div class="listing-card {% if listing.is_vip_active %}border border-2 border-warning{% endif %}" {% if listing.is_vip_active %}style="box-shadow: 0 8px 24px rgba(245, 158, 11, 0.22);"{% endif %}>
-            <!-- Image Area -->
-            <div class="listing-card-img-wrap">
+        <article class="listing-card {% if listing.is_vip_active %}listing-card-vip{% endif %}">
+            <!-- Clean Product Image (Moment) -->
+            <a href="{% url 'listing' listing.id %}" class="listing-card-img-wrap">
                 {% if listing.display_image %}
-                    <img src="{{ listing.display_image }}" class="listing-card-img" alt="{{ listing.title }}">
+                    <img src="{{ listing.display_image }}" class="listing-card-img" alt="{{ listing.title }}" loading="lazy">
                 {% else %}
                     <div class="listing-placeholder-img">
                         <i class="bi bi-image"></i>
-                        <span class="small fw-semibold">Şəkil yoxdur</span>
+                        <span>Şəkil yoxdur</span>
                     </div>
                 {% endif %}
 
-                <!-- Floating Badges -->
                 {% if listing.is_vip_active %}
-                    <span class="badge bg-warning text-dark fw-bold position-absolute top-0 start-0 m-2 px-2 py-1 rounded-pill shadow" style="z-index: 4; font-size: 0.72rem;">
-                        <i class="bi bi-star-fill me-1"></i> VIP
-                    </span>
+                    <span class="fs-vip-tag">VIP</span>
                 {% endif %}
-                <span class="badge-tag-category" {% if listing.is_vip_active %}style="top: 38px;"{% endif %}>
-                    <i class="bi bi-tag-fill"></i> {{ listing.get_category_display|default:listing.category|default:"Ümumi" }}
-                </span>
-
-                <span class="badge-tag-status">
-                    <span class="pulse-dot"></span> Canlı
-                </span>
-
-                {% if listing.end_time %}
-                    <span class="badge-tag-time">
-                        <i class="bi bi-clock-history text-warning"></i> {{ listing.end_time|date:"d M, H:i" }}
-                    </span>
-                {% endif %}
-            </div>
+            </a>
 
             <!-- Card Body -->
             <div class="listing-card-body">
-                <div class="d-flex flex-wrap gap-1 mb-1">
+                <!-- Signature Detail: Lot number + closing time in tabular mono -->
+                <div class="fs-lot-meta">
+                    <span class="fs-lot-code fs-mono">Lot #{{ listing.id }}</span>
+                    {% if listing.end_time %}
+                        <span class="fs-lot-time fs-mono">{{ listing.end_time|date:"d M, H:i" }}</span>
+                    {% endif %}
+                </div>
+
+                <h3 class="listing-card-title" title="{{ listing.title }}">
+                    <a href="{% url 'listing' listing.id %}">{{ listing.title }}</a>
+                </h3>
+                <p class="listing-card-desc">{{ listing.description|truncatechars:90 }}</p>
+
+                <!-- Quiet Meta Tags -->
+                <div class="fs-card-tags">
+                    <span class="fs-quiet-tag">{{ listing.get_category_display|default:listing.category|default:"Ümumi" }}</span>
                     {% if listing.is_expert_verified %}
-                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill" style="font-size: 0.66rem;">
-                            <i class="bi bi-patch-check-fill me-1"></i> Ekspert Təsdiqi
-                        </span>
+                        <span class="fs-quiet-tag">Ekspert təsdiqi</span>
                     {% endif %}
                     {% if not listing.has_reserve %}
-                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 0.66rem;">
-                            REZERVSİZ
-                        </span>
+                        <span class="fs-quiet-tag">Rezervsiz</span>
                     {% elif listing.is_reserve_met %}
-                        <span class="badge bg-success text-white rounded-pill" style="font-size: 0.66rem;">
-                            Rezerv keçildi ✓
-                        </span>
+                        <span class="fs-quiet-tag fs-tag-positive">Rezerv keçildi</span>
                     {% else %}
-                        <span class="badge bg-warning-subtle text-dark border border-warning rounded-pill" style="font-size: 0.66rem;">
-                            Gizli Rezerv
-                        </span>
+                        <span class="fs-quiet-tag">Gizli rezerv</span>
                     {% endif %}
                 </div>
-                <h3 class="listing-card-title" title="{{ listing.title }}">{{ listing.title }}</h3>
-                <p class="listing-card-desc">{{ listing.description|truncatechars:95 }}</p>
 
-                <!-- Seller Info Bar -->
-                <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-light border mb-3 small">
-                    <a href="{% url 'profile' listing.creator.username %}" class="d-flex align-items-center gap-2 text-decoration-none text-dark" title="Satıcının profilinə bax">
-                        <div style="width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #4f46e5, #818cf8); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold;">
-                            {{ listing.creator.username|make_list|first|upper }}
-                        </div>
-                        <span class="fw-semibold text-truncate" style="max-width: 130px;">
-                            {{ listing.seller_name|default:listing.creator.username }}
-                        </span>
+                <!-- Seller Info Row -->
+                <div class="fs-seller-row">
+                    <a href="{% url 'profile' listing.creator.username %}" class="fs-seller-link" title="Satıcının profilinə bax">
+                        <span class="fs-seller-avatar">{{ listing.creator.username|make_list|first|upper }}</span>
+                        <span class="fs-seller-name">{{ listing.seller_name|default:listing.creator.username }}</span>
                     </a>
-                    <span class="badge bg-white text-secondary border small" title="Satıcının etibarlılıq balı">
-                        <i class="bi bi-shield-check text-success me-1"></i>{{ listing.creator.reputation_score }}%
-                    </span>
+                    <span class="fs-seller-rep fs-mono" title="Satıcının etibarlılıq balı">{{ listing.creator.reputation_score|floatformat:0 }}%</span>
                 </div>
 
-                <!-- Pricing Box -->
+                <!-- Pricing Row -->
                 <div class="listing-pricing-box">
                     <div>
                         <div class="price-label">
-                            {% if listing.has_bids %}Cari Təklif{% else %}Başlanğıc Qiymət{% endif %}
+                            {% if listing.has_bids %}Cari təklif{% else %}Başlanğıc qiymət{% endif %}
                         </div>
-                        <div class="price-value text-primary fw-bold fs-4">
+                        <div class="price-value fs-mono">
                             {{ listing.current_bid }} ₼
                         </div>
-                        <div class="small text-muted" style="font-size: 0.75rem;">
-                            Min. artım: <strong>+{{ listing.min_increment }} ₼</strong> (BR-4)
+                        <div class="price-increment fs-mono">
+                            +{{ listing.min_increment }} ₼ addım
                         </div>
                     </div>
 
-                    <a href="{% url 'listing' listing.id %}" class="btn btn-primary btn-sm px-3">
-                        Təklif Ver <i class="bi bi-arrow-right ms-1"></i>
+                    <a href="{% url 'listing' listing.id %}" class="btn btn-primary btn-sm">
+                        Təklif ver
                     </a>
                 </div>
             </div>
-        </div>
+        </article>
     </div>
     {% empty %}
     <div class="col-12">
-        <div class="empty-state-card text-center py-5 bg-white rounded-4 shadow-sm">
-            <div class="empty-state-icon text-muted fs-1 mb-2">
-                <i class="bi bi-search"></i>
-            </div>
-            <h3 class="empty-state-title h5 fw-bold">Axtarışınıza uyğun hərrac tapılmadı</h3>
-            <p class="empty-state-text text-muted small mb-3">
-                Süzgəc parametrlərini dəyişdirərək və ya təmizləyərək yenidən yoxlayın.
+        <div class="empty-state-card">
+            <h3 class="empty-state-title">Axtarışınıza uyğun hərrac tapılmadı</h3>
+            <p class="empty-state-text">
+                Süzgəc parametrlərini dəyişdirərək yenidən yoxlayın
             </p>
-            <a href="{% url 'index' %}" class="btn btn-outline-primary btn-sm px-4">
-                Bütün Hərracları Göstər
+            <a href="{% url 'index' %}" class="btn btn-secondary-quiet btn-sm">
+                Bütün hərracları göstər
             </a>
         </div>
     </div>

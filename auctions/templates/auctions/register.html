@@ -9,7 +9,7 @@
     <div class="auth-card" style="max-width: 480px;">
         <!-- Logo & Title -->
         <div class="auth-brand-center">
-            <img src="{% static 'auctions/firesale-logo.svg' %}" alt="FireSale Logo" class="mb-3" style="width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 6px 16px rgba(255,82,20,0.32);">
+            <img src="{% static 'auctions/firesale-logo.svg' %}" alt="FireSale" class="mb-3" style="width: 40px; height: 40px; border-radius: 8px;">
             <h2 class="h3 fw-bold mb-1">{{ t.auth_register_title }}</h2>
             <p class="text-muted small">{{ t.auth_register_sub }}</p>
         </div>
@@ -28,17 +28,17 @@
 
             <div class="auth-input-group mb-3">
                 <i class="bi bi-person auth-input-icon"></i>
-                <input class="form-control" autofocus type="text" name="username" maxlength="150" value="{{ form_username|default:'' }}" placeholder="İstifadəçi adı (Unikal)" required>
+                <input class="form-control" autofocus type="text" name="username" maxlength="150" value="{{ form_username|default:'' }}" placeholder="İstifadəçi adı" required>
             </div>
 
             <div class="auth-input-group mb-3">
                 <i class="bi bi-envelope auth-input-icon"></i>
-                <input class="form-control" type="email" name="email" maxlength="254" value="{{ form_email|default:'' }}" placeholder="E-poçt ünvanı (Unikal - BR-1)" required>
+                <input class="form-control" type="email" name="email" maxlength="254" value="{{ form_email|default:'' }}" placeholder="E-poçt ünvanı" required>
             </div>
 
             <div class="auth-input-group mb-3">
                 <i class="bi bi-telephone auth-input-icon"></i>
-                <input class="form-control" type="text" name="phone" maxlength="20" value="{{ form_phone|default:'' }}" placeholder="Əlaqə nömrəsi (FT-9) məs: +994 50 123 45 67">
+                <input class="form-control" type="text" name="phone" maxlength="20" value="{{ form_phone|default:'' }}" placeholder="Əlaqə nömrəsi (+994 50 123 45 67)">
             </div>
 
             <!-- İstifadəçi Rolu (Bölmə 3) -->
