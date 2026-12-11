@@ -1,0 +1,795 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ current_lang|default:'az' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FireSale | {{ t.site_tagline }}{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'auctions/firesale-logo.svg' %}">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- Custom Styles -->
+    <link href="{% static 'auctions/styles.css' %}" rel="stylesheet">
+    <script>
+        if (localStorage.getItem('firesale_theme') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+    </script>
+</head>
+<body>
+
+    <!-- Sticky Modern Navbar -->
+    <nav class="navbar navbar-expand-lg site-navbar">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'index' %}">
+                <img src="{% static 'auctions/firesale-logo.svg' %}" alt="FireSale Logo" class="firesale-logo-img">
+                <span class="firesale-wordmark" data-no-translate>Fire<span class="firesale-accent">Sale</span></span>
+            </a>
+
+            <!-- Always-visible Dark Mode + 4-Language Switcher (left of the 3-line menu icon) -->
+            <div class="d-flex align-items-center gap-2 ms-auto order-lg-last">
+                <button type="button" id="themeToggleBtn" class="btn btn-light btn-sm rounded-circle border d-flex align-items-center justify-content-center shadow-sm" style="width: 34px; height: 34px;" title="Gecə / Gündüz Rejimi">
+                    <i class="bi bi-moon-stars-fill text-dark" id="themeToggleIcon"></i>
+                </button>
+                <div class="dropdown" data-no-translate>
+                    <button class="btn btn-light btn-sm rounded-pill px-2 py-1 border d-flex align-items-center gap-1 shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Dil seçimi / Language">
+                        <img src="{% static 'auctions/flags/' %}{{ current_lang|default:'az' }}.svg" alt="{{ current_lang_obj.name|default:'Azərbaycan' }}" style="width: 24px; height: 17px; border-radius: 4px; object-fit: cover; box-shadow: 0 1px 3px rgba(0,0,0,0.18);">
+                        <i class="bi bi-chevron-down text-muted" style="font-size: 0.65rem;"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-1 mt-2" style="min-width: 155px; border-radius: 12px;">
+                        {% for lang in supported_languages %}
+                            <li>
+                                <a class="dropdown-item rounded py-2 small d-flex align-items-center gap-2 {% if current_lang == lang.code %}active fw-bold{% endif %}"
+                                   href="{% url 'set_language' lang.code %}?next={{ request.get_full_path|urlencode }}">
+                                    <img src="{% static 'auctions/flags/' %}{{ lang.code }}.svg" alt="{{ lang.name }}" style="width: 24px; height: 17px; border-radius: 4px; object-fit: cover; box-shadow: 0 1px 2px rgba(0,0,0,0.16);">
+                                    <span>{{ lang.name }}</span>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
+                    <i class="bi bi-list fs-2"></i>
+                </button>
+            </div>
+
+            <div class="collapse navbar-collapse" id="navbarMain">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-1">
+                    <!-- Clean Hover Dropdown: Hərraclar + Kateqoriyalar + Arxiv + İstifadəçilər -->
+                    <li class="nav-item dropdown nav-hover-dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.resolver_match.url_name in 'index,categories,archive,users_search' %}active{% endif %}"
+                           href="{% url 'index' %}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-grid-fill"></i> {{ t.nav_auctions }}
+                        </a>
+                        <ul class="dropdown-menu shadow-lg border-0 p-2 mt-0" style="border-radius: 14px; min-width: 235px;">
+                            <li>
+                                <a class="dropdown-item rounded py-2 small fw-bold" href="{% url 'index' %}">
+                                    <i class="bi bi-lightning-charge-fill text-warning me-2"></i> Bütün Canlı Hərraclar
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li class="px-3 py-1 text-muted fw-bold text-uppercase" style="font-size: 0.68rem;">
+                                {{ t.nav_categories }}
+                            </li>
+                            {% for code, name in nav_categories %}
+                            <li>
+                                <a class="dropdown-item rounded py-1 small" href="{% url 'index' %}?category={{ code }}">
+                                    <i class="bi bi-tag text-primary me-2"></i> {{ name }}
+                                </a>
+                            </li>
+                            {% endfor %}
+                            <li>
+                                <a class="dropdown-item rounded py-1 small text-primary fw-semibold" href="{% url 'categories' %}">
+                                    <i class="bi bi-grid me-2"></i> Bütün Kateqoriyalar &rarr;
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li>
+                                <a class="dropdown-item rounded py-1 small" href="{% url 'archive' %}">
+                                    <i class="bi bi-archive-fill text-success me-2"></i> {{ t.nav_archive }}
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item rounded py-1 small" href="{% url 'leaderboard' %}">
+                                    <i class="bi bi-trophy-fill text-warning me-2"></i> Liderlər Cədvəli
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item rounded py-1 small fw-semibold text-danger" href="{% url 'lucky_wheel' %}">
+                                    <i class="bi bi-gift-fill text-danger me-2"></i> Bonus Çarxı (Pulsuz VIP)
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item rounded py-1 small fw-semibold text-success" href="{% url 'faq' %}">
+                                    <i class="bi bi-shield-check text-success me-2"></i> Niyə Bizə Güvənməlisiniz?
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item rounded py-1 small" href="{% url 'users_search' %}">
+                                    <i class="bi bi-people-fill text-secondary me-2"></i> {{ t.nav_users }}
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'auto_galleries' %}active{% endif %}" href="{% url 'auto_galleries' %}">
+                            <i class="bi bi-car-front-fill text-warning"></i> {{ t.nav_auto_galleries }}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'plans' %}active{% endif %}" href="{% url 'plans' %}">
+                            <i class="bi bi-gem text-primary"></i> {{ t.nav_plans }}
+                        </a>
+                    </li>
+
+                    {% if user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'create' %}active{% endif %}" href="{% url 'create' %}">
+                                <i class="bi bi-plus-circle-fill text-success"></i> {{ t.nav_create }}
+                            </a>
+                        </li>
+                        {% if user.is_admin_user %}
+                        <li class="nav-item dropdown nav-hover-dropdown">
+                            <a class="nav-link dropdown-toggle text-danger fw-bold" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-shield-lock-fill"></i> Admin
+                            </a>
+                            <ul class="dropdown-menu shadow border-0 p-1 mt-0" style="border-radius: 12px; min-width: 220px;">
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small fw-semibold text-success" href="{% url 'admin_analytics' %}">
+                                        <i class="bi bi-graph-up-arrow me-2"></i> Analitika &amp; Gəlir Paneli
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small fw-semibold text-primary" href="{% url 'admin_deliveries' %}">
+                                        <i class="bi bi-truck me-2"></i> Anbar &amp; Çatdırılma Paneli
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small fw-semibold text-warning" href="{% url 'admin_reports' %}">
+                                        <i class="bi bi-shield-exclamation me-2"></i> Şikayətlər Paneli
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider my-1"></li>
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small fw-bold text-danger" href="/admin" target="_blank">
+                                        <i class="bi bi-gear-fill me-2"></i> Django Admin (/admin)
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+
+                <!-- User actions right -->
+                <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0 me-lg-2">
+                    {% if user.is_authenticated %}
+                        <!-- Wallet Pill -->
+                        <a href="{% url 'wallet' %}" class="btn btn-light btn-sm rounded-pill px-3 border d-flex align-items-center gap-2 text-decoration-none shadow-sm" title="Cüzdanım və Balans">
+                            <i class="bi bi-wallet2 text-primary fs-6"></i>
+                            <span class="fw-bold text-dark small">{{ user.deposit_balance }} ₼</span>
+                        </a>
+
+                        <!-- Notification Bell Dropdown -->
+                        <div class="dropdown">
+                            <button class="btn btn-light btn-sm position-relative rounded-pill px-2 border" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Bildirişlər">
+                                <i class="bi bi-bell-fill fs-6 text-secondary"></i>
+                                {% if unread_notifications_count > 0 %}
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
+                                        {{ unread_notifications_count }}
+                                    </span>
+                                {% endif %}
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-0 mt-2" style="width: 320px; max-width: 90vw; border-radius: var(--radius-lg); overflow: hidden;">
+                                <li class="p-3 bg-light border-bottom d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold small text-dark"><i class="bi bi-bell-fill text-primary me-1"></i> Bildirişlər</span>
+                                    {% if unread_notifications_count > 0 %}
+                                        <a href="{% url 'mark_all_notifications_read' %}" class="small text-primary text-decoration-none" style="font-size: 0.75rem;">
+                                            Hamısını oxu
+                                        </a>
+                                    {% endif %}
+                                </li>
+                                <div style="max-height: 280px; overflow-y: auto;">
+                                    {% for n in latest_notifications %}
+                                        <li>
+                                            <a href="{% url 'mark_notification_read' n.id %}" class="dropdown-item p-2 border-bottom d-flex align-items-start gap-2 {% if not n.is_read %}bg-light{% endif %}" style="white-space: normal;">
+                                                <div class="mt-1">
+                                                    {% if n.notification_type == 'comment' %}
+                                                        <i class="bi bi-chat-left-text-fill text-primary"></i>
+                                                    {% elif n.notification_type == 'bid' %}
+                                                        <i class="bi bi-hammer text-info"></i>
+                                                    {% elif n.notification_type == 'outbid' %}
+                                                        <i class="bi bi-arrow-up-circle-fill text-warning"></i>
+                                                    {% elif n.notification_type == 'won' %}
+                                                        <i class="bi bi-trophy-fill text-success"></i>
+                                                    {% elif n.notification_type == 'delivery' %}
+                                                        <i class="bi bi-truck text-primary"></i>
+                                                    {% elif n.notification_type == 'payment' %}
+                                                        <i class="bi bi-wallet2 text-success"></i>
+                                                    {% elif n.notification_type == 'follow' %}
+                                                        <i class="bi bi-person-plus-fill text-purple"></i>
+                                                    {% else %}
+                                                        <i class="bi bi-bell-fill text-secondary"></i>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="flex-grow-1">
+                                                    <div class="fw-semibold small text-dark mb-0" style="font-size: 0.82rem;">{{ n.title }}</div>
+                                                    <div class="text-muted text-truncate" style="font-size: 0.75rem; max-width: 230px;">{{ n.message }}</div>
+                                                    <div class="text-muted" style="font-size: 0.68rem;">{{ n.created_at|timesince }} əvvəl</div>
+                                                </div>
+                                            </a>
+                                        </li>
+                                    {% empty %}
+                                        <li class="p-4 text-center text-muted small">
+                                            <i class="bi bi-bell-slash fs-4 d-block mb-1"></i>
+                                            Yeni bildirişiniz yoxdur
+                                        </li>
+                                    {% endfor %}
+                                </div>
+                                <li class="p-2 text-center bg-light border-top">
+                                    <a href="{% url 'notifications' %}" class="small fw-semibold text-primary text-decoration-none">
+                                        Bütün bildirişlərə bax &rarr;
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- User Profile Dropdown -->
+                        <div class="dropdown">
+                            <button class="btn p-0 border-0 shadow-none d-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <div class="user-badge-chip">
+                                    {% if user.avatar %}
+                                        <img src="{{ user.avatar.url }}" alt="{{ user.username }}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover;">
+                                    {% else %}
+                                        <span class="user-avatar-placeholder">
+                                            {{ user.username|make_list|first|upper }}
+                                        </span>
+                                    {% endif %}
+                                    <span>{{ user.username }}</span>
+                                    <i class="bi bi-chevron-down small text-muted"></i>
+                                </div>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-md border-0 p-2 mt-2" style="border-radius: var(--radius-md);">
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small fw-semibold" href="{% url 'my_profile' %}">
+                                        <i class="bi bi-person-circle me-2 text-primary"></i> {{ t.nav_profile }}
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small fw-semibold text-success" href="{% url 'wallet' %}">
+                                        <i class="bi bi-wallet2 me-2 text-success"></i> {{ t.nav_wallet }} ({{ user.deposit_balance }} ₼)
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small fw-semibold text-primary" href="{% url 'plans' %}">
+                                        <i class="bi bi-gem me-2 text-primary"></i> {{ t.nav_plans }} ({{ user.active_subscription_plan }})
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small" href="{% url 'watchlist' %}">
+                                        <i class="bi bi-bookmark-heart me-2 text-danger"></i> {{ t.nav_watchlist }}
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small" href="{% url 'messages_inbox' %}">
+                                        <i class="bi bi-chat-dots-fill me-2 text-primary"></i> Mesajlar (Chat)
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small" href="{% url 'notifications' %}">
+                                        <i class="bi bi-bell me-2 text-warning"></i> {{ t.nav_notifications }}
+                                        {% if unread_notifications_count > 0 %}
+                                            <span class="badge bg-danger ms-1">{{ unread_notifications_count }}</span>
+                                        {% endif %}
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small" href="{% url 'report_issue' %}">
+                                        <i class="bi bi-exclamation-octagon me-2 text-danger"></i> {{ t.nav_report }}
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider my-1"></li>
+                                {% if user.is_admin_user %}
+                                    <li>
+                                        <a class="dropdown-item rounded py-2 small text-success fw-bold" href="{% url 'admin_analytics' %}">
+                                            <i class="bi bi-graph-up-arrow me-2"></i> Analitika &amp; Gəlir Paneli
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item rounded py-2 small text-primary fw-bold" href="{% url 'admin_deliveries' %}">
+                                            <i class="bi bi-truck me-2"></i> {{ t.nav_admin_deliveries }}
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item rounded py-2 small text-danger fw-bold" href="{% url 'admin_reports' %}">
+                                            <i class="bi bi-shield-exclamation me-2"></i> {{ t.nav_admin_reports }}
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item rounded py-2 small text-danger fw-bold" href="/admin" target="_blank">
+                                            <i class="bi bi-shield-lock-fill me-2"></i> {{ t.nav_admin_panel }}
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                {% endif %}
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small text-danger" href="{% url 'logout' %}">
+                                        <i class="bi bi-box-arrow-right me-2"></i> {{ t.nav_logout }}
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-box-arrow-in-right"></i> {{ t.nav_login }}
+                        </a>
+                        <a href="{% url 'register' %}" class="btn btn-primary btn-sm">
+                            <i class="bi bi-person-plus-fill"></i> {{ t.nav_register }}
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Canlı Hərrac Lenti (Live Bid Ticker) -->
+    {% if live_ticker_bids %}
+    <div class="fs-live-ticker" data-no-translate>
+        <div class="fs-ticker-track">
+            {% for b in live_ticker_bids %}
+                <a href="{% url 'listing' b.listing.id %}" class="fs-ticker-item">
+                    <span class="badge bg-danger rounded-pill me-1" style="font-size: 0.62rem;">{{ t.ticker_live|default:"CANLI" }}</span>
+                    <strong>{{ b.listing.title|truncatechars:28 }}</strong>
+                    <span class="text-warning fw-bold ms-1">{{ b.amount }} ₼</span>
+                    <span class="text-white-50 ms-1">({{ b.bidder.username }})</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Global Flash Messages -->
+            {% if messages %}
+                <div class="alert-container">
+                    {% for message in messages %}
+                        <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %} alert-dismissible fade show" role="alert">
+                            {% if message.tags == 'success' %}
+                                <i class="bi bi-check-circle-fill fs-5"></i>
+                            {% elif message.tags == 'error' %}
+                                <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                            {% elif message.tags == 'warning' %}
+                                <i class="bi bi-exclamation-circle-fill fs-5"></i>
+                            {% else %}
+                                <i class="bi bi-info-circle-fill fs-5"></i>
+                            {% endif %}
+                            <div>{{ message }}</div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% block body %}{% endblock %}
+
+            <!-- Global Ad Placement Banner -->
+            <div class="mt-5 mb-2 rounded-4 p-3 px-4 d-flex flex-wrap align-items-center justify-content-between gap-3 border border-2 border-dashed bg-white shadow-sm"
+                 style="border-color: #cbd5e1 !important;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 d-flex align-items-center justify-content-center text-white"
+                         style="width: 42px; height: 42px; background: linear-gradient(135deg, #0f172a, #334155); flex-shrink: 0;">
+                        <i class="bi bi-badge-ad-fill fs-5 text-warning"></i>
+                    </div>
+                    <div>
+                        <span class="badge bg-secondary-subtle text-secondary rounded-pill mb-1" style="font-size: 0.68rem;">REKLAM YERİ · SPONSOR BANNER</span>
+                        <div class="fw-bold text-dark">Burada da sizin reklamınız ola bilər!</div>
+                        <div class="small text-muted">FireSale platformasında brendinizi, mağazanızı və ya avto qalereyanızı reklam edin.</div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#adContactModal">
+                    <i class="bi bi-megaphone me-1"></i> Reklam Yerləşdir
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Reklam Yerləşdir (Ad Placement Inquiry) -->
+    <div class="modal fade" id="adContactModal" tabindex="-1" aria-labelledby="adContactModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow-lg">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold" id="adContactModalLabel">
+                        <i class="bi bi-megaphone-fill text-warning me-2"></i>FireSale-də Reklam Yerləşdirin
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bağla"></button>
+                </div>
+                <div class="modal-body small text-secondary">
+                    <p class="mb-3">
+                        Saytımızın ana səhifəsində, <strong>Avto Qalereyalar</strong> bölməsində və bütün elan səhifələrində sponsor banner yerləri mövcuddur.
+                    </p>
+                    <div class="p-3 rounded-3 bg-light border mb-3">
+                        <div class="fw-bold text-dark mb-1">Əlaqə və Reklam Paketləri:</div>
+                        <div><i class="bi bi-envelope-fill text-primary me-1"></i> E-poçt: <strong>ads@firesale.az</strong></div>
+                        <div><i class="bi bi-telephone-fill text-success me-1"></i> Əlaqə: <strong>+994 50 000 00 00</strong></div>
+                        <div><i class="bi bi-car-front-fill text-warning me-1"></i> Avto Qalereyalar üçün xüsusi tərəfdaşlıq paketi aktivdir.</div>
+                    </div>
+                    <a href="{% url 'report_issue' %}" class="btn btn-primary w-100 rounded-pill fw-bold">
+                        <i class="bi bi-send-fill me-1"></i> Reklam Müraciəti Göndər
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modern Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="row g-4 footer-features">
+                <div class="col-md-4">
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-dark">{{ t.footer_verified_title }}</div>
+                            <div class="small">{{ t.footer_verified_desc }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon">
+                            <i class="bi bi-lightning-charge-fill"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-dark">{{ t.footer_instant_title }}</div>
+                            <div class="small">{{ t.footer_instant_desc }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon">
+                            <i class="bi bi-bell-fill"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-dark">{{ t.footer_watchlist_title }}</div>
+                            <div class="small">{{ t.footer_watchlist_desc }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <img src="{% static 'auctions/firesale-logo.svg' %}" alt="FireSale Logo" style="width:28px;height:28px;border-radius:8px;">
+                    <span class="fw-bold text-dark">Fire<span class="firesale-accent">Sale</span></span>
+                    <span>&copy; 2026. {{ t.footer_rights }}</span>
+                </div>
+                <div class="d-flex gap-3 small align-items-center">
+                    <a href="{% url 'index' %}" class="text-muted text-decoration-none">{{ t.footer_home }}</a>
+                    <a href="{% url 'categories' %}" class="text-muted text-decoration-none">{{ t.nav_categories }}</a>
+                    <a href="{% url 'users_search' %}" class="text-muted text-decoration-none">{{ t.nav_users }}</a>
+                    <a href="{% url 'archive' %}" class="text-muted text-decoration-none">{{ t.nav_archive }}</a>
+                    <a href="{% url 'plans' %}" class="text-muted text-decoration-none">{{ t.nav_plans }}</a>
+                    <a href="{% url 'faq' %}" class="text-muted text-decoration-none">Təhlükəsizlik &amp; FAQ</a>
+                    <a href="{% url 'legal' %}" class="text-muted text-decoration-none">Qaydalar &amp; Məxfilik</a>
+                    <a href="{% url 'report_issue' %}" class="text-danger text-decoration-none fw-semibold">
+                        <i class="bi bi-exclamation-octagon me-1"></i> {{ t.footer_report }}
+                    </a>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'create' %}" class="text-muted text-decoration-none">{{ t.nav_create }}</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ============================================================ -->
+    <!-- İTEMSATIŞ TƏRZİ SAĞ ALT ÜZƏN MESAJLAR (FLOATING CHAT WIDGET) -->
+    <!-- ============================================================ -->
+    {% if user.is_authenticated %}
+    <div id="fsChatContainer" class="fs-chat-container" data-no-translate>
+        <!-- Floating Chat Popup Box -->
+        <div id="fsChatBox" class="fs-chat-box shadow-lg d-none">
+            <!-- Header -->
+            <div class="fs-chat-header d-flex align-items-center justify-content-between px-3 py-2 text-white">
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" id="fsChatBackBtn" class="btn btn-sm text-white p-0 me-1 d-none" title="Söhbətlərə qayıt">
+                        <i class="bi bi-arrow-left fs-5"></i>
+                    </button>
+                    <i class="bi bi-chat-dots-fill" id="fsChatHeaderIcon"></i>
+                    <div>
+                        <div class="fw-bold small" id="fsChatTitle">Mesajlar</div>
+                        <div style="font-size: 0.68rem; opacity: 0.85;" id="fsChatSubtitle">FireSale Canlı Söhbət</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{% url 'messages_inbox' %}" class="text-white-50 text-decoration-none" title="Tam ekran aç" style="font-size: 0.85rem;">
+                        <i class="bi bi-arrows-fullscreen"></i>
+                    </a>
+                    <button type="button" id="fsChatCloseBtn" class="btn btn-sm text-white p-0" title="Bağla">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- View 1: Conversations List -->
+            <div id="fsChatListView" class="fs-chat-body p-2">
+                <div class="text-center text-muted small py-4">Yüklənir...</div>
+            </div>
+
+            <!-- View 2: Active Thread -->
+            <div id="fsChatThreadView" class="d-none flex-column" style="height: 360px;">
+                <div id="fsChatMessages" class="fs-chat-messages p-3 flex-grow-1 overflow-auto"></div>
+                <form id="fsChatSendForm" class="p-2 border-top d-flex gap-2 bg-white">
+                    <input type="text" id="fsChatInput" class="form-control form-control-sm rounded-pill" placeholder="Mesaj yazın..." autocomplete="off" required>
+                    <button type="submit" class="btn btn-primary btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; flex-shrink: 0;">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Floating Bottom-Right Button (FAB) -->
+        <button type="button" id="fsChatFab" class="fs-chat-fab shadow-lg" title="Mesajlar">
+            <i class="bi bi-chat-dots-fill fs-5"></i>
+            <span class="fw-bold small d-none d-sm-inline">Mesajlar</span>
+            <span id="fsChatBadge" class="badge rounded-pill bg-danger {% if unread_messages_count == 0 %}d-none{% endif %}">
+                {{ unread_messages_count }}
+            </span>
+        </button>
+    </div>
+
+    <script>
+        (function () {
+            const fab = document.getElementById('fsChatFab');
+            const box = document.getElementById('fsChatBox');
+            const closeBtn = document.getElementById('fsChatCloseBtn');
+            const backBtn = document.getElementById('fsChatBackBtn');
+            const titleEl = document.getElementById('fsChatTitle');
+            const subEl = document.getElementById('fsChatSubtitle');
+            const listView = document.getElementById('fsChatListView');
+            const threadView = document.getElementById('fsChatThreadView');
+            const messagesEl = document.getElementById('fsChatMessages');
+            const sendForm = document.getElementById('fsChatSendForm');
+            const inputEl = document.getElementById('fsChatInput');
+            const badgeEl = document.getElementById('fsChatBadge');
+            if (!fab || !box) return;
+
+            let activeUsername = null;
+            let pollTimer = null;
+
+            function getCsrf() {
+                const m = document.cookie.match(/csrftoken=([^;]+)/);
+                return m ? decodeURIComponent(m[1]) : '';
+            }
+
+            function esc(str) {
+                const d = document.createElement('div');
+                d.textContent = str || '';
+                return d.innerHTML;
+            }
+
+            async function loadConversations() {
+                try {
+                    const resp = await fetch("{% url 'chat_api_conversations' %}");
+                    if (!resp.ok) return;
+                    const data = await resp.json();
+
+                    if (data.total_unread > 0) {
+                        badgeEl.textContent = data.total_unread;
+                        badgeEl.classList.remove('d-none');
+                    } else {
+                        badgeEl.classList.add('d-none');
+                    }
+
+                    let html = '';
+                    if (data.peers.length > 0) {
+                        html += '<div class="px-2 py-1 text-muted fw-bold text-uppercase" style="font-size:0.68rem;">Son Söhbətlər</div>';
+                        for (const p of data.peers) {
+                            const av = p.avatar
+                                ? `<img src="${esc(p.avatar)}" class="rounded-circle object-fit-cover" style="width:36px;height:36px;">`
+                                : `<div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold" style="width:36px;height:36px;background:linear-gradient(135deg,#ff3b1f,#ff8c00);">${esc(p.initial)}</div>`;
+                            const unreadBadge = p.unread > 0 ? `<span class="badge bg-danger rounded-pill">${p.unread}</span>` : `<span class="text-muted" style="font-size:0.68rem;">${esc(p.last_time)}</span>`;
+                            html += `
+                                <div class="fs-chat-peer d-flex align-items-center gap-2 p-2 rounded-3" data-user="${esc(p.username)}" style="cursor:pointer;">
+                                    ${av}
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold small text-truncate">${esc(p.name)}</span>
+                                            ${unreadBadge}
+                                        </div>
+                                        <div class="text-muted text-truncate" style="font-size:0.74rem;">${esc(p.last_body)}</div>
+                                    </div>
+                                </div>`;
+                        }
+                    }
+
+                    if (data.suggested && data.suggested.length > 0) {
+                        html += '<div class="px-2 pt-2 pb-1 text-muted fw-bold text-uppercase" style="font-size:0.68rem;">Avtosalonlar & Satıcılar</div>';
+                        for (const s of data.suggested) {
+                            html += `
+                                <div class="fs-chat-peer d-flex align-items-center gap-2 p-2 rounded-3" data-user="${esc(s.username)}" style="cursor:pointer;">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold" style="width:34px;height:34px;background:#1e293b;font-size:0.85rem;">${esc(s.initial)}</div>
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <div class="fw-semibold small text-truncate">${esc(s.name)}</div>
+                                        <div class="text-muted" style="font-size:0.7rem;">${esc(s.role)} · Mesaj yaz</div>
+                                    </div>
+                                </div>`;
+                        }
+                    }
+
+                    listView.innerHTML = html || '<div class="text-center text-muted small py-4">Hələ söhbət yoxdur.</div>';
+                    listView.querySelectorAll('.fs-chat-peer').forEach(el => {
+                        el.addEventListener('click', () => openThread(el.dataset.user));
+                    });
+                } catch (e) {}
+            }
+
+            async function openThread(username) {
+                activeUsername = username;
+                listView.classList.add('d-none');
+                threadView.classList.remove('d-none');
+                threadView.classList.add('d-flex');
+                backBtn.classList.remove('d-none');
+                messagesEl.innerHTML = '<div class="text-center text-muted small py-4">Yüklənir...</div>';
+                await refreshThread(true);
+                if (pollTimer) clearInterval(pollTimer);
+                pollTimer = setInterval(() => {
+                    if (!box.classList.contains('d-none') && activeUsername) refreshThread(false);
+                }, 4000);
+            }
+
+            async function refreshThread(scrollBottom) {
+                if (!activeUsername) return;
+                try {
+                    const resp = await fetch(`/api/chat/thread/${encodeURIComponent(activeUsername)}/`);
+                    if (!resp.ok) return;
+                    const data = await resp.json();
+                    titleEl.textContent = data.peer.name;
+                    subEl.textContent = '@' + data.peer.username + ' · ' + data.peer.role;
+
+                    if (data.messages.length === 0) {
+                        messagesEl.innerHTML = '<div class="text-center text-muted small py-4">İlk mesajınızı yazın!</div>';
+                    } else {
+                        messagesEl.innerHTML = data.messages.map(m => `
+                            <div class="d-flex mb-2 ${m.is_me ? 'justify-content-end' : 'justify-content-start'}">
+                                <div class="px-3 py-2 rounded-4 small" style="max-width:80%; ${m.is_me ? 'background:#ff4d00;color:#fff;' : 'background:#f1f5f9;color:#0f172a;'}">
+                                    <div>${esc(m.body)}</div>
+                                    <div class="text-end" style="font-size:0.62rem;opacity:0.75;">${esc(m.time)}</div>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                    if (scrollBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
+                } catch (e) {}
+            }
+
+            function showList() {
+                activeUsername = null;
+                if (pollTimer) clearInterval(pollTimer);
+                threadView.classList.add('d-none');
+                threadView.classList.remove('d-flex');
+                listView.classList.remove('d-none');
+                backBtn.classList.add('d-none');
+                titleEl.textContent = 'Mesajlar';
+                subEl.textContent = 'FireSale Canlı Söhbət';
+                loadConversations();
+            }
+
+            fab.addEventListener('click', () => {
+                box.classList.toggle('d-none');
+                if (!box.classList.contains('d-none')) {
+                    if (activeUsername) refreshThread(true);
+                    else loadConversations();
+                }
+            });
+
+            closeBtn.addEventListener('click', () => box.classList.add('d-none'));
+            backBtn.addEventListener('click', showList);
+
+            sendForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const text = inputEl.value.trim();
+                if (!text || !activeUsername) return;
+                inputEl.value = '';
+                const formData = new URLSearchParams();
+                formData.append('body', text);
+                await fetch(`/api/chat/thread/${encodeURIComponent(activeUsername)}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCsrf(),
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: formData.toString(),
+                });
+                await refreshThread(true);
+            });
+        })();
+    </script>
+    {% endif %}
+
+    <!-- Mobile Bottom App Bar (Visible on Phones & Tablets) -->
+    <nav class="mobile-bottom-nav" aria-label="Mobil Menyu">
+        <a href="{% url 'index' %}" class="{% if request.resolver_match.url_name == 'index' %}active{% endif %}">
+            <i class="bi bi-grid-fill"></i>
+            <span>{{ t.nav_auctions }}</span>
+        </a>
+        <a href="{% url 'auto_galleries' %}" class="{% if request.resolver_match.url_name == 'auto_galleries' %}active{% endif %}">
+            <i class="bi bi-car-front-fill"></i>
+            <span>Qalereya</span>
+        </a>
+        <a href="{% if user.is_authenticated %}{% url 'create' %}{% else %}{% url 'login' %}{% endif %}" class="mobile-add-btn">
+            <i class="bi bi-plus-lg"></i>
+            <span>Elan</span>
+        </a>
+        <a href="{% if user.is_authenticated %}{% url 'messages_inbox' %}{% else %}{% url 'login' %}{% endif %}" class="{% if request.resolver_match.url_name == 'messages_inbox' or request.resolver_match.url_name == 'messages_thread' %}active{% endif %}">
+            <i class="bi bi-chat-dots-fill"></i>
+            <span>Chat</span>
+        </a>
+        <a href="{% if user.is_authenticated %}{% url 'my_profile' %}{% else %}{% url 'login' %}{% endif %}" class="{% if request.resolver_match.url_name == 'my_profile' %}active{% endif %}">
+            <i class="bi bi-person-circle"></i>
+            <span>{% if user.is_authenticated %}Profil{% else %}{{ t.nav_login }}{% endif %}</span>
+        </a>
+    </nav>
+
+    <!-- Multi-Language Translator (AZ / EN / RU / TR) -->
+    <script src="{% static 'auctions/i18n.js' %}"></script>
+
+    <!-- Bootstrap 5.3 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <!-- Custom Micro-Interactions Script -->
+    <script>
+        // Dark Mode Toggle (Gecə / Gündüz Rejimi)
+        (function () {
+            const btn = document.getElementById('themeToggleBtn');
+            const icon = document.getElementById('themeToggleIcon');
+            if (!btn || !icon) return;
+
+            function syncIcon() {
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                icon.className = isDark ? 'bi bi-sun-fill text-warning' : 'bi bi-moon-stars-fill text-dark';
+            }
+            syncIcon();
+
+            btn.addEventListener('click', function () {
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                if (isDark) {
+                    document.documentElement.removeAttribute('data-theme');
+                    localStorage.setItem('firesale_theme', 'light');
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    localStorage.setItem('firesale_theme', 'dark');
+                }
+                syncIcon();
+            });
+        })();
+
+        // Navbar shadow on scroll
+        window.addEventListener('scroll', function() {
+            const navbar = document.querySelector('.site-navbar');
+            if (window.scrollY > 20) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+    </script>
+</body>
+</html>
